@@ -184,6 +184,12 @@ textarea{min-height:80px;resize:vertical;font-size:16px}
 .tx2{color:var(--t2)}
 .txsm{font-size:14px}
 .txxs{font-size:12px}
+/* SHEET ROW (settings multi-month) */
+.sheet-row{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.sheet-row input:first-child{flex:0 0 100px;font-size:15px}
+.sheet-row input:nth-child(2){flex:1;min-width:160px;font-size:13px}
+.mtag{display:inline-block;background:var(--s3);border:1px solid var(--bd);border-radius:4px;padding:1px 7px;font-size:12px;color:var(--t2);white-space:nowrap;margin-left:4px;vertical-align:middle}
+.mtag.cur{border-color:var(--green);color:var(--green)}
 /* PRINT */
 .pshow{display:none}
 .extra-row{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
@@ -379,17 +385,12 @@ textarea{min-height:80px;resize:vertical;font-size:16px}
 <!-- ══ PAGE: 設定 ══ -->
 <div class="pg" id="page-settings">
   <div class="card">
-    <div class="ch">Google 試算表設定</div>
+    <div class="ch">月份試算表網址
+      <button class="btn bg bsm np" onclick="addSheetRow()">＋ 新增月份</button>
+    </div>
     <div class="cb">
-      <div class="al al-i mb16">💡 試算表需設定為「任何人可查看」，並發布為 CSV 格式取得連結</div>
-      <div class="mb16">
-        <label class="lbl">試算表網址（分享連結）</label>
-        <input id="sheetUrl" placeholder="https://docs.google.com/spreadsheets/d/[試算表ID]/edit?usp=sharing" style="font-size:13px">
-        <div style="font-size:13px;color:var(--t2);margin-top:6px">
-          ✅ <strong style="color:var(--t1)">正確做法：</strong>試算表 → 右上角「共用」→ 「知道連結的人」設為「檢視者」→ 複製連結貼入<br>
-          ⚠️ <strong style="color:var(--amber)">勿用發布連結</strong>（/d/e/ 開頭格式）在本機會被 Google 擋住
-        </div>
-      </div>
+      <div class="al al-i mb16">💡 試算表需設為「知道連結的人可檢視」。同步時從最新月份往舊月份找，每筆食材取最新可用價格。</div>
+      <div id="sheetsList" style="margin-bottom:14px"></div>
       <div class="frow">
         <div class="fc"><label class="lbl">名稱欄（A=1）</label><input type="number" id="colName" value="1" min="1"></div>
         <div class="fc"><label class="lbl">數量欄</label><input type="number" id="colQty" value="2" min="1"></div>
@@ -400,10 +401,22 @@ textarea{min-height:80px;resize:vertical;font-size:16px}
       </div>
       <div class="flex gap10 fw">
         <button class="btn bg" onclick="saveSettings()">💾 儲存設定</button>
-        <button class="btn bgh" onclick="testConn()">🔌 測試連線</button>
-        <button class="btn ba" onclick="syncFromSheet()">🔄 立即同步</button>
+        <button class="btn bgh" onclick="testConn()">🔌 測試最新月份</button>
+        <button class="btn ba" onclick="syncFromSheet()">🔄 全部同步</button>
       </div>
       <div id="settingsAlert" style="margin-top:14px"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ch">匯出 / 匯入設定</div>
+    <div class="cb">
+      <p style="font-size:15px;color:var(--t2);margin-bottom:12px">將設定複製到另一台裝置貼上「匯入」，即可同步所有月份網址到手機或其他電腦。</p>
+      <div class="flex gap10 fw mb16">
+        <button class="btn bg" onclick="exportSettings()">📤 匯出設定</button>
+        <button class="btn bgh" onclick="importSettings()">📥 匯入設定</button>
+      </div>
+      <textarea id="settingsTransfer" placeholder="匯出後文字會顯示在此；匯入時請貼上設定文字後點「匯入設定」" style="font-size:13px;font-family:monospace;min-height:100px"></textarea>
     </div>
   </div>
 
@@ -419,10 +432,9 @@ textarea{min-height:80px;resize:vertical;font-size:16px}
   <div class="card">
     <div class="ch">使用說明</div>
     <div class="cb" style="font-size:16px;color:var(--t2);line-height:2.1">
+      <div><strong style="color:var(--t1)">多月份查詢：</strong>可新增多個月份試算表，同步時自動從最新月份往舊月份找，每筆食材取最新價格</div>
       <div><strong style="color:var(--t1)">試算表欄位：</strong>預設 商品名稱 / 數量 / 單價 / 總價，可在上方調整欄位編號</div>
-      <div><strong style="color:var(--t1)">同步原理：</strong>使用 Google Visualization API（JSONP 注入），本機 HTML 也能同步，不受 CORS 限制</div>
-      <div><strong style="color:var(--t1)">同步流程：</strong>貼上分享連結 → 儲存設定 → 測試連線 → 同步，食材資料庫自動更新</div>
-      <div><strong style="color:var(--t1)">輸入食材：</strong>輸入名稱後系統自動帶入單價；未收錄的可手動輸入</div>
+      <div><strong style="color:var(--t1)">同步原理：</strong>使用 Google Visualization API（JSONP），不受 CORS 限制，本機 HTML 也能使用</div>
       <div><strong style="color:var(--t1)">快捷鍵：</strong>Ctrl+S 儲存　Ctrl+Enter 新增行　Ctrl+P 列印</div>
     </div>
   </div>
@@ -467,7 +479,7 @@ textarea{min-height:80px;resize:vertical;font-size:16px}
 
 <script>
 // ── STATE ──────────────────────────────────────────────
-let db={},recipes={},settings={sheetUrl:'',colName:1,colQty:2,colPrice:5,colTotal:4,skipRows:1,colUnit:7,defUnit:''};
+let db={},recipes={},settings={sheets:[],colName:1,colQty:2,colPrice:5,colTotal:4,skipRows:1,colUnit:7,defUnit:''};
 let rows=[],rowId=0;
 let extras=[],extraId=0,extraSeq=0;
 
@@ -477,7 +489,15 @@ function init(){
     db=JSON.parse(localStorage.getItem('tx_db')||'{}');
     recipes=JSON.parse(localStorage.getItem('tx_recipes')||'{}');
     const s=JSON.parse(localStorage.getItem('tx_settings')||'null');
-    if(s)Object.assign(settings,s);
+    if(s){
+      Object.assign(settings,s);
+      // migrate legacy single sheetUrl → sheets array
+      if(settings.sheetUrl!==undefined&&!settings.sheets){
+        settings.sheets=settings.sheetUrl?[{label:'月份1',url:settings.sheetUrl}]:[];
+        delete settings.sheetUrl;
+      }
+    }
+    if(!Array.isArray(settings.sheets))settings.sheets=[];
   }catch(e){}
   addRow();addRow();addRow();
   addExtra();
@@ -793,7 +813,7 @@ function renderDB(){
       <td style="white-space:nowrap">${h(d.unit||'—')}</td>
       <td style="color:var(--amber);font-weight:700;white-space:nowrap">$${parseFloat(d.price||0).toFixed(2)}</td>
       <td>${convHtml}</td>
-      <td><span class="stag${d.source==='sheet'?'':' m'}">${d.source==='sheet'?'試算表':'手動'}</span></td>
+      <td><span class="stag${d.source==='sheet'?'':' m'}">${d.source==='sheet'?'試算表':'手動'}</span>${d.sourceMonth?`<span class="mtag cur">${h(d.sourceMonth)}</span>`:''}</td>
       <td class="tx2 txsm">${d.updatedAt?new Date(d.updatedAt).toLocaleDateString('zh-TW'):'—'}</td>
       <td class="np"><div class="flex gap8">
         <button class="btn bgh bsm" onclick="editIng('${js(name)}')">編輯</button>
@@ -847,8 +867,47 @@ function delIng(name){
 }
 
 // ── SETTINGS ───────────────────────────────────────────
+function readSheetRows(){
+  const arr=[];
+  document.querySelectorAll('.sheet-row').forEach(row=>{
+    const ins=row.querySelectorAll('input');
+    if(ins.length<2)return;
+    const label=ins[0].value.trim(),url=ins[1].value.trim();
+    if(label||url)arr.push({label,url});
+  });
+  return arr;
+}
+
+function renderSheetsList(){
+  const list=document.getElementById('sheetsList');if(!list)return;
+  if(!settings.sheets.length){
+    list.innerHTML='<div class="al al-w" style="margin-bottom:8px">尚未設定月份，請點「＋新增月份」新增試算表連結</div>';
+    return;
+  }
+  list.innerHTML=settings.sheets.map((s,i)=>`
+    <div class="sheet-row" id="sr_${i}">
+      <input type="text" value="${h(s.label)}" placeholder="2026-05">
+      <input type="text" value="${h(s.url)}" placeholder="試算表分享連結 (https://docs.google.com/…)">
+      <button class="btn br bico np" onclick="removeSheetRow(${i})" title="刪除">✕</button>
+    </div>`).join('');
+}
+
+function addSheetRow(){
+  settings.sheets=readSheetRows();
+  settings.sheets.push({label:'',url:''});
+  renderSheetsList();
+  const all=document.querySelectorAll('.sheet-row');
+  setTimeout(()=>all[all.length-1]?.querySelector('input')?.focus(),50);
+}
+
+function removeSheetRow(idx){
+  settings.sheets=readSheetRows();
+  settings.sheets.splice(idx,1);
+  renderSheetsList();
+}
+
 function loadSettUI(){
-  document.getElementById('sheetUrl').value=settings.sheetUrl||'';
+  renderSheetsList();
   document.getElementById('colName').value=settings.colName;
   document.getElementById('colQty').value=settings.colQty;
   document.getElementById('colPrice').value=settings.colPrice;
@@ -858,7 +917,7 @@ function loadSettUI(){
 }
 
 function saveSettings(){
-  settings.sheetUrl=document.getElementById('sheetUrl').value.trim();
+  settings.sheets=readSheetRows();
   settings.colName=parseInt(document.getElementById('colName').value)||1;
   settings.colQty=parseInt(document.getElementById('colQty').value)||2;
   settings.colPrice=parseInt(document.getElementById('colPrice').value)||5;
@@ -868,13 +927,38 @@ function saveSettings(){
   save();showAlert('settingsAlert','g','✅ 設定已儲存');
 }
 
-async function testConn(){
-  const url=document.getElementById('sheetUrl').value.trim();
-  if(!url){showAlert('settingsAlert','a','請先輸入試算表網址');return;}
-  showAlert('settingsAlert','i','🔌 連線測試中…');
+function exportSettings(){
+  const data={sheets:settings.sheets,colName:settings.colName,colQty:settings.colQty,
+    colPrice:settings.colPrice,colTotal:settings.colTotal,skipRows:settings.skipRows,colUnit:settings.colUnit};
+  const ta=document.getElementById('settingsTransfer');
+  ta.value=JSON.stringify(data,null,2);
+  ta.select();
+  try{document.execCommand('copy');toast('✅ 設定已複製到剪貼板');}
+  catch(e){toast('請手動複製上方文字');}
+}
+
+function importSettings(){
+  const text=(document.getElementById('settingsTransfer').value||'').trim();
+  if(!text){toast('請先貼上設定文字','w');return;}
   try{
-    const data=await fetchCSV(url);
-    showAlert('settingsAlert','g',`✅ 連線成功，讀取到 ${data.length} 列資料`);
+    const data=JSON.parse(text);
+    if(!Array.isArray(data.sheets)){toast('格式錯誤：找不到 sheets 欄位','r');return;}
+    Object.assign(settings,data);
+    save();loadSettUI();
+    toast('✅ 設定匯入成功');
+    showAlert('settingsAlert','g','✅ 匯入完成，請點「全部同步」更新食材庫');
+  }catch(e){toast('❌ 格式錯誤：'+e.message,'r');}
+}
+
+async function testConn(){
+  settings.sheets=readSheetRows();
+  const sorted=settings.sheets.filter(s=>s.url).sort((a,b)=>b.label.localeCompare(a.label));
+  if(!sorted.length){showAlert('settingsAlert','a','請先輸入試算表網址');return;}
+  const first=sorted[0];
+  showAlert('settingsAlert','i',`🔌 測試 ${first.label||'試算表'} 中…`);
+  try{
+    const data=await fetchCSV(first.url);
+    showAlert('settingsAlert','g',`✅ ${first.label||''} 連線成功，讀取到 ${data.length} 列資料`);
     setDot('connected');renderPreview(data);
   }catch(e){
     showAlert('settingsAlert','r','❌ 連線失敗：'+e.message);setDot('error');
@@ -882,47 +966,49 @@ async function testConn(){
 }
 
 async function syncFromSheet(){
-  const url=settings.sheetUrl||(document.getElementById('sheetUrl')?.value||'').trim();
-  if(!url){toast('⚠️ 請先設定試算表網址','w');return;}
-  setDot('syncing');toast('🔄 同步中…');
-  try{
-    const data=await fetchCSV(url);
-    const skip=settings.skipRows,
-          ci=settings.colName-1,
-          pi=settings.colPrice-1,
-          qi=settings.colQty-1,
-          ti=settings.colTotal-1,
-          ui=(settings.colUnit||7)-1;  // G欄 = 進貨單位
-    let cnt=0;
-    data.slice(skip).forEach(row=>{
-      const name=(row[ci]||'').trim();if(!name)return;
-      const price=parseFloat((row[pi]||'').replace(/[^\d.]/g,''))||0;
-      const qty=parseFloat((row[qi]||'').replace(/[^\d.]/g,''))||1;
-      const total=parseFloat((row[ti]||'').replace(/[^\d.]/g,''))||0;
-      const unit=(row[ui]||'').trim();  // 從 G 欄讀進貨單位（瓶/斤/箱等）
-      const up=price||(qty?total/qty:0);
-      if(!db[name]||db[name].source==='sheet'){
-        const finalUnit=unit||db[name]?.unit||'';
-        db[name]={
-          unit:finalUnit,
-          price:up,
-          buyUnit:finalUnit,
-          buyPrice:total||db[name]?.buyPrice||0,
-          conversions:computeConversions(up,finalUnit),
-          source:'sheet',updatedAt:new Date().toISOString()
-        };
-        cnt++;
-      }
-    });
-    save();setDot('connected');renderDB();renderPreview(data);
-    rows.forEach(row=>{
-      if(row.name&&db[row.name]&&(row.source==='sheet'||!row.price)){
-        row.price=db[row.name].price;row.source='sheet';
-      }
-    });
-    renderRows();calcTotal();
-    toast(`✅ 同步完成，更新 ${cnt} 筆`);
-  }catch(e){setDot('error');toast('❌ 同步失敗：'+e.message,'r');}
+  settings.sheets=readSheetRows();
+  const sorted=settings.sheets.filter(s=>s.url).sort((a,b)=>b.label.localeCompare(a.label));
+  if(!sorted.length){toast('⚠️ 請先設定試算表月份網址','w');return;}
+  setDot('syncing');toast(`🔄 同步 ${sorted.length} 個月份中…`);
+  const found={};
+  let cnt=0,months=0,lastData=null;
+  const skip=settings.skipRows,ci=settings.colName-1,pi=settings.colPrice-1,
+        qi=settings.colQty-1,ti=settings.colTotal-1,ui=(settings.colUnit||7)-1;
+  for(const sheet of sorted){
+    try{
+      const data=await fetchCSV(sheet.url);
+      if(!lastData)lastData=data;
+      months++;
+      data.slice(skip).forEach(row=>{
+        const name=(row[ci]||'').trim();if(!name)return;
+        if(found[name])return;
+        found[name]=true;
+        const price=parseFloat((row[pi]||'').replace(/[^\d.]/g,''))||0;
+        const qty=parseFloat((row[qi]||'').replace(/[^\d.]/g,''))||1;
+        const total=parseFloat((row[ti]||'').replace(/[^\d.]/g,''))||0;
+        const unit=(row[ui]||'').trim();
+        const up=price||(qty?total/qty:0);
+        if(!db[name]||db[name].source==='sheet'){
+          const finalUnit=unit||db[name]?.unit||'';
+          db[name]={unit:finalUnit,price:up,buyUnit:finalUnit,
+            buyPrice:total||db[name]?.buyPrice||0,
+            conversions:computeConversions(up,finalUnit),
+            source:'sheet',sourceMonth:sheet.label,
+            updatedAt:new Date().toISOString()};
+          cnt++;
+        }
+      });
+    }catch(e){toast(`⚠️ ${sheet.label||'某月份'} 失敗：${e.message}`,'w');}
+  }
+  save();setDot('connected');renderDB();
+  if(lastData)renderPreview(lastData);
+  rows.forEach(row=>{
+    if(row.name&&db[row.name]&&(row.source==='sheet'||!row.price)){
+      row.price=db[row.name].price;row.source='sheet';
+    }
+  });
+  renderRows();calcTotal();
+  toast(`✅ 同步完成，${months} 個月份，更新 ${cnt} 筆`);
 }
 
 // ── UNIT CONVERSION ───────────────────────────────────────
